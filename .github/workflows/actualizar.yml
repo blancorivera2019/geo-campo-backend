@@ -1,13 +1,16 @@
 name: Automatización Diaria GeoCampo
 
 on:
-  schedule:
-    - cron: '0 6 * * *' # Se ejecuta todos los días a las 6:00 a.m. en hora UTC
   workflow_dispatch:
+  schedule:
+    - cron: '0 8 * * *'
 
 jobs:
   sincronizar:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
     steps:
       - name: Clonar Repositorio
         uses: actions/checkout@v4
@@ -18,14 +21,14 @@ jobs:
           python-version: '3.10'
 
       - name: Ejecutar Script Recolector
-        run: python actualizador_geo.py
+        run: |
+          python actualizador_geo.py
 
       - name: Actualizar y Guardar en la Nube
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global user.name "GeoCampo Bot"
           git config --global user.email "bot@geocampo.internal"
+          git pull origin main --rebase || true
           git add noticias_db.json
-          git commit -m "Actualización automática de base de datos: $(date +'%Y-%m-%d')"
-          git push
+          git diff --staged --quiet || git commit -m "Actualización automática de base de datos"
+          git push origin main
